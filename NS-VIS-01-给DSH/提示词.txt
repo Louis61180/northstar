@@ -1,0 +1,45 @@
+给 DSH 的最短一句话
+
+  ▎ 读桌面 NS-VIS-01-给DSH\00-发给DSH的交接.txt，先按第二节做自检，把结果告诉我，不要直接跑正式 QQ 流程。
+
+  我已经确认的
+
+  - QQ 官方插件 @tencent-connect/dsh-qqbot 0.5.5 已装进 DSH 并列入启动 bundle；你说 QQ 已连好。
+  - 插件确实支持：私聊/群聊、接收图片、qqbot_send_file 发本地图片。
+  - 用插件自己的白名单函数实测：
+    - <QQ cwd>\northstar-data\images\a.jpg → 允许发送
+    - 工具目录外的 data\images\a.jpg → 拒绝
+  - 用交接卡里的原样命令实测：
+  ok True, cards 1, image valid
+  C:\Users\刘乙澍\.dsh-qqbot\workspace\northstar-data-test\images\nasa_PIA16952.jpg
+  - 5 张生成实测：5 个 local_path 全部存在、JPEG 合法；工具 6 个测试通过。
+  - D:\Louis的个人学习记录\项目\Northstar\assets\inbox\ 已建好，DSH 可直接把用户发来的图存进去。
+
+  还没确认、必须让 DSH 自检的
+
+  DSH agent 在 QQ 会话里实际执行命令 + 真实发图。这一步我无法替它完成，也不需要 AppID/Secret。让 DSH 按交接卡第二节跑：
+
+  1. 生成 1 张到 ~/.dsh-qqbot/workspace/northstar-data-test；
+  2. 用 qqbot_send_file 把这张发回你的 QQ；
+  3. 成功 → 交接才算通过，再跑完整 5 张；
+  4. 失败 → 让它把原始错误和 local_path 发给你，先不要正式交接。
+
+  如果 DSH 报「路径不允许」，说明它的 QQ agent cwd 不是默认目录——把插件设置里显示的 cwd 告诉它，把 --data-dir 改成
+  <那个cwd>\northstar-data 即可。
+
+  我没有读取、也不会转述 AppID/AppSecret；独立脚本不会再连同一个机器人，避免和 DSH 抢连接。
+把桌面 NS-VIS-01-给DSH\00-发给DSH的交接.txt 发给 DSH，让它先按第二节自检：
+
+  1. 生成 1 张测试图；
+  2. 用 qqbot_send_file 发回你 QQ；
+  3. 成功 → 交接通过，再跑完整 5 张；
+  4. 失败 → 让它把原始错误和 local_path 发你，先不要正式用。
+
+  其他都收尾好了：
+
+  - 工具代码、JSON 入口、五幕编排、[1~5]/借鉴/收藏、assets/inbox 都已就绪；
+  - 5 张真实抓取和 6 个测试通过；
+  - 路径白名单已用插件自己的函数验证：数据目录放在 QQ 工作目录下就能发图；
+  - 没有读取或转述任何 AppID/AppSecret，独立脚本也不会去和 DSH 抢同一个机器人连接。
+
+  DSH 自检通过后，你再正式发「开启今日视觉灵感」就行。
