@@ -155,6 +155,7 @@ Copy-Item .env.example .env
 | 产品需求文档（PRD v1.0） | [docs/requirements.md](docs/requirements.md) | 产品理念、5 个用户故事（US-01~05）、18 条验收标准与 Non-Goals |
 | 开发环境检查报告 v1.0 | [docs/env-check-report.md](docs/env-check-report.md) | 本机工具链版本契约、多版本 Python 说明与目录规划 |
 | 视觉设计规范 | [Northstar-视觉规则.md](Northstar-视觉规则.md) | M5 前端实现前必读的极简杂志风视觉规范 |
+| 三 Bot 真机运行截图 | [docs/screenshots/README.md](docs/screenshots/README.md) | 三 Bot 辅助线（code / finance / aesthetic）真机截图：图+评论同条、事实/观点分离、分段同步 |
 
 ---
 
