@@ -163,7 +163,7 @@ Copy-Item .env.example .env
 
 - **Author**：Louis (`Louis61180`)
 - **Project Status**：M0 Completed
-- **License**：待定（计划于 M1 阶段正式选定，推荐 MIT 或 Apache 2.0）
+- **License**：MIT License（见 [LICENSE](LICENSE)）
 
 ---
 
