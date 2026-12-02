@@ -23,7 +23,9 @@ from .sources import (
     USER_AGENT,
     build_sources,
     fetch_theme_candidates,
+    health_report,
     is_public_image_url,
+    reset_health,
 )
 from .themes import CURATION_SLOTS, THEMES, THEME_BY_KEY, Theme, theme_names
 
@@ -44,9 +46,11 @@ class VisualInspirationService:
         self.store = JsonStore(settings.data_dir / "state.json")
         self.sources = build_sources(settings)
         self.analyzer = AnalyzerChain(settings)
+        self.last_health: dict[str, Any] = {}
 
     async def generate(self, openid: str, count: int | None = None) -> SessionState:
-        count = min(count or self.settings.card_count, 5)
+        reset_health()
+        count = min(count or self.settings.card_count, 8)
         seen_keys = self.store.seen_keys(self.settings.seen_days)
         recent_phashes = self.store.recent_phashes(self.settings.seen_days)
 
@@ -107,6 +111,7 @@ class VisualInspirationService:
             themes=[t.key for t in used_themes],
         )
         self.store.save_session(session)
+        self.last_health = health_report()
         log.info(
             "generated %s cards for openid=%s themes=%s",
             len(cards),

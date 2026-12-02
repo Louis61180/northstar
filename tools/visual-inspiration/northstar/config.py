@@ -85,7 +85,7 @@ def load_settings() -> Settings:
         vision_base_url=os.getenv("VISION_BASE_URL", "").strip().rstrip("/"),
         vision_api_key=os.getenv("VISION_API_KEY", "").strip(),
         vision_model=os.getenv("VISION_MODEL", "").strip(),
-        card_count=max(1, min(8, _int("CARD_COUNT", 5))),
+        card_count=max(1, min(8, _int("CARD_COUNT", 6))),
         seen_days=max(1, _int("SEEN_DAYS", 30)),
         http_timeout=max(5.0, _float("HTTP_TIMEOUT", 30.0)),
         max_image_bytes=max(1_000_000, _int("MAX_IMAGE_BYTES", 15_000_000)),

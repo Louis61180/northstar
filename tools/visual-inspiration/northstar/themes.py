@@ -17,7 +17,7 @@ THEMES: tuple[Theme, ...] = (
         name="自然风景",
         queries={
             "unsplash": ["mountain landscape", "forest fog", "ocean waves", "aurora", "starry sky"],
-            "nasa": ["earth", "aurora", "mountain"],
+            "nasa": ["earth", "aurora", "mountain", "earth observation", "clouds", "ocean"],
             "met": ["landscape", "seascape"],
         },
         source_order=("unsplash", "nasa", "met"),
@@ -28,8 +28,9 @@ THEMES: tuple[Theme, ...] = (
         queries={
             "unsplash": ["modern architecture", "brutalist building", "interior design", "cityscape"],
             "met": ["architecture", "interior"],
+            "nasa": ["cleanroom", "launch pad", "observatory", "vehicle assembly building"],
         },
-        source_order=("unsplash", "met"),
+        source_order=("unsplash", "met", "nasa"),
     ),
     Theme(
         key="graphic",
@@ -71,7 +72,8 @@ THEMES: tuple[Theme, ...] = (
         key="science",
         name="科学视觉",
         queries={
-            "nasa": ["nebula", "galaxy", "earth", "spacecraft", "aurora"],
+            "nasa": ["nebula", "galaxy", "earth", "spacecraft", "aurora", "hubble", "star cluster",
+                     "saturn", "jupiter", "mars rover", "pillars of creation", "andromeda"],
             "unsplash": ["astronomy", "microscopy", "science"],
             "met": ["celestial"],
         },
@@ -83,7 +85,7 @@ THEMES: tuple[Theme, ...] = (
         queries={
             "met": ["map", "diagram", "chart"],
             "unsplash": ["data visualization", "chart", "infographic"],
-            "nasa": ["infographic"],
+            "nasa": ["infographic", "mission patch", "diagram", "apollo"],
         },
         source_order=("met", "unsplash", "nasa"),
     ),

@@ -68,15 +68,18 @@ async def _run(data_dir: Path, count: int) -> dict:
         )
     payload = {
         "ok": bool(cards),
+        "requested": count,
+        "produced": len(cards),
+        "source_health": getattr(service, "last_health", {}),
         "session_id": session.id,
         "themes": session.themes,
         "cards": cards,
         "curator": (
             "── NORTHSTAR CURATOR ──\n"
-            "今日 5 张里，哪一张的留白或配色最吸引你？\n"
-            "· 回复 [1~5]：深度拆解构图网格、光影与配色\n"
-            "· 回复 [借鉴 1~5]：迁移到 Northstar 首页或卡片\n"
-            "· 回复 [收藏 1~5]：存入本地灵感库（不改正式视觉规范）"
+            f"今日 {len(cards)} 张里，哪一张的留白或配色最吸引你？\n"
+            f"· 回复 [1~{len(cards)}]：深度拆解构图网格、光影与配色\n"
+            f"· 回复 [借鉴 1~{len(cards)}]：迁移到 Northstar 首页或卡片\n"
+            f"· 回复 [收藏 1~{len(cards)}]：存入本地灵感库（不改正式视觉规范）"
         ),
     }
     (data_dir / "latest.json").write_text(
@@ -87,12 +90,24 @@ async def _run(data_dir: Path, count: int) -> dict:
 
 def main() -> int:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--count", type=int, default=5)
+    parser.add_argument("--count", type=int, default=6)
     parser.add_argument("--data-dir", default="")
+    parser.add_argument("--selftest", action="store_true", help="只做各图片源健康自检，不生成")
     args = parser.parse_args()
     data_dir = _prepare_env(args.data_dir or None)
+    if args.selftest:
+        try:
+            from northstar.config import load_settings
+            from northstar.sources import selftest
+
+            payload = asyncio.run(selftest(load_settings()))
+        except Exception as exc:  # noqa: BLE001 - machine-readable failure
+            print(json.dumps({"ok": False, "error": f"{type(exc).__name__}: {exc}"}, ensure_ascii=False))
+            return 2
+        print(json.dumps(payload, ensure_ascii=False))
+        return 0 if payload.get("ok") else 2
     try:
-        payload = asyncio.run(_run(data_dir, max(1, min(args.count, 5))))
+        payload = asyncio.run(_run(data_dir, max(1, min(args.count, 8))))
     except Exception as exc:  # noqa: BLE001 - DSH needs a machine-readable failure
         print(json.dumps({"ok": False, "error": f"{type(exc).__name__}: {exc}"}, ensure_ascii=False))
         return 2
