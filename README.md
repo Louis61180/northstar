@@ -142,7 +142,7 @@ python -m pytest tests/ -v
 | 阶段 | 核心交付内容 | 状态 |
 |------|-------------|------|
 | **M0** | 环境体检报告、PRD v1.0、模块化单体骨架、`.gitignore` / `.env.example`、根目录 `README.md` | ✅ 已完成 |
-| **M1** | FastAPI 后端骨架（`/health` + CORS）、Mobile-First 前端骨架联通、SQLite Schema 与基础测试 | 🚧 进行中（M1-01 / M1-02 已完成） |
+| **M1** | FastAPI 后端骨架（`/health` + CORS）、Mobile-First 前端骨架联通、SQLite `items` 数据层与速记录入闭环 | ✅ 已完成（M1-01~03） |
 | **M2** | 四大领域 RSS/开放源采集、URL + SimHash 去重、单源失败优雅降级、APScheduler 调度 | 🔲 待开始 |
 | **M3** | AI 简报生成引擎、客观事实/各方观点分离、100% Origin URL 追溯、极简/完整双篇幅 | 🔲 待开始 |
 | **M4** | L1/L2 分阶认知推送、点选查名词接口、考知识点微测验与学习记录持久化 | 🔲 待开始 |

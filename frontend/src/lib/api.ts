@@ -4,6 +4,20 @@ export interface HealthResponse {
   version: string;
 }
 
+export interface Item {
+  id: number;
+  title: string | null;
+  content: string;
+  tag: string | null;
+  created_at: string;
+}
+
+export interface CreateItemInput {
+  title?: string;
+  content: string;
+  tag?: string;
+}
+
 const DEFAULT_API_BASE_URL = "http://127.0.0.1:8000";
 
 export function getApiBaseUrl(): string {
@@ -43,4 +57,55 @@ export async function fetchHealth(
     service: data.service,
     version: data.version,
   };
+}
+
+export async function fetchItems(
+  limit = 20,
+  signal?: AbortSignal,
+): Promise<Item[]> {
+  const url = `${getApiBaseUrl()}/api/items?limit=${encodeURIComponent(String(limit))}`;
+  const response = await fetch(url, {
+    method: "GET",
+    headers: {
+      Accept: "application/json",
+    },
+    cache: "no-store",
+    signal,
+  });
+
+  if (!response.ok) {
+    throw new Error(`获取记录失败（HTTP ${response.status}）`);
+  }
+
+  const data = (await response.json()) as unknown;
+  if (!Array.isArray(data)) {
+    throw new Error("后端 /api/items 返回格式不符合预期");
+  }
+
+  return data as Item[];
+}
+
+export async function createItem(input: CreateItemInput): Promise<Item> {
+  const url = `${getApiBaseUrl()}/api/items`;
+  const response = await fetch(url, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Accept: "application/json",
+    },
+    body: JSON.stringify({
+      title: input.title?.trim() || undefined,
+      content: input.content,
+      tag: input.tag?.trim() || undefined,
+    }),
+  });
+
+  if (!response.ok) {
+    if (response.status === 422) {
+      throw new Error("正文不能为空");
+    }
+    throw new Error(`提交失败（HTTP ${response.status}）`);
+  }
+
+  return (await response.json()) as Item;
 }

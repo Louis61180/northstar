@@ -34,6 +34,9 @@ htmlcov/
 # ----------------------------------------------------------
 data/*.db
 data/*.sqlite*
+backend/data/*.db
+backend/data/*.db-*
+backend/data/*.sqlite*
 *.db-journal
 
 # ----------------------------------------------------------
