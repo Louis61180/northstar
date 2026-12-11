@@ -1,0 +1,10 @@
+{
+  "name": "Northstar",
+  "short_name": "Northstar",
+  "description": "面向个人学习的 AI 知识主理人平台",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#FAFAFA",
+  "theme_color": "#111827",
+  "lang": "zh-CN"
+}

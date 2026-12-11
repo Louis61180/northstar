@@ -111,14 +111,15 @@ Copy-Item .env.example .env
 # 请使用编辑器打开 .env，将 LLM_API_KEY 等字段替换为真实值
 # 🔴 严禁将 .env 提交到 Git 仓库！
 
-# ⑥ 安装后端依赖（M1 阶段提供 backend/requirements.txt 后执行）
-# pip install -r backend/requirements.txt
+# ⑥ 安装后端依赖并启动 FastAPI（M1-01 起可用）
+pip install -r backend/requirements.txt
+uvicorn backend.app.main:app --reload --host 127.0.0.1 --port 8000
 
-# ⑦ 安装前端依赖（M5 阶段初始化 Next.js 后执行）
-# cd frontend; npm install; cd ..
+# ⑦ 安装前端依赖并启动 Mobile-First 骨架（M1-02 起可用，默认请求 http://127.0.0.1:8000/health，可通过 NEXT_PUBLIC_API_BASE_URL 覆盖）
+cd frontend; npm install; npm run dev; cd ..
 
 # ⑧ 运行自动化测试（M1 阶段起执行）
-# python -m pytest tests/ -v
+python -m pytest tests/ -v
 ```
 
 > **提示**：退出虚拟环境可执行 `deactivate`。本地所有第三方包仅安装在 `.venv/` 中，不会污染系统全局 Python 环境。
@@ -141,7 +142,7 @@ Copy-Item .env.example .env
 | 阶段 | 核心交付内容 | 状态 |
 |------|-------------|------|
 | **M0** | 环境体检报告、PRD v1.0、模块化单体骨架、`.gitignore` / `.env.example`、根目录 `README.md` | ✅ 已完成 |
-| **M1** | FastAPI 后端骨架、SQLite 数据库 Schema、基础配置与 CI 测试框架 | 🔲 待开始 |
+| **M1** | FastAPI 后端骨架（`/health` + CORS）、Mobile-First 前端骨架联通、SQLite Schema 与基础测试 | 🚧 进行中（M1-01 / M1-02 已完成） |
 | **M2** | 四大领域 RSS/开放源采集、URL + SimHash 去重、单源失败优雅降级、APScheduler 调度 | 🔲 待开始 |
 | **M3** | AI 简报生成引擎、客观事实/各方观点分离、100% Origin URL 追溯、极简/完整双篇幅 | 🔲 待开始 |
 | **M4** | L1/L2 分阶认知推送、点选查名词接口、考知识点微测验与学习记录持久化 | 🔲 待开始 |
