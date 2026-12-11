@@ -52,7 +52,35 @@ journalctl -u northstar-api -n 50 --no-pager
 curl -s http://127.0.0.1:8792/health
 ```
 
-## 4. Nginx 反向代理部署
+## 4. 前端本地静态构建与上传
+
+前端已配置 Next.js 静态导出（`output: "export"`、`images: { unoptimized: true }`），构建产物输出至 `frontend/out/`，可直接由 Nginx 静态托管，**无需在云机运行 Node/Next 进程**。
+
+- **生产静态构建（默认同源相对路径）**：未配置 `NEXT_PUBLIC_API_BASE_URL` 时，浏览器端自动请求 `/health` 与 `/api/items`（由 Nginx 同源反代至 `127.0.0.1:8792`）。构建前请确认 `frontend/.env.local` 中未硬编码本地端口（或临时移除该变量后再构建）。
+- **本地开发切换**：在本地执行 `npm run dev` 时，可在 `frontend/.env.local`（已被 `.gitignore` 忽略）中写入：
+
+```env
+NEXT_PUBLIC_API_BASE_URL=http://127.0.0.1:8000
+```
+
+在**本地开发机**构建并上传静态产物到服务器：
+
+```bash
+# 1. 本地构建纯静态目录 frontend/out/
+cd frontend
+npm ci
+npm run build
+
+# 2. 上传产物至云机（任选其一，请替换为实际账号与服务器 IP/域名）
+# 方式 A（推荐，macOS/Linux/WSL）：rsync 增量同步并清理旧文件
+rsync -avz --delete out/ <user>@<server>:/opt/northstar/frontend/out/
+
+# 方式 B（Windows PowerShell / 无 rsync）：先清空远端旧目录再 scp 上传
+ssh <user>@<server> "mkdir -p /opt/northstar/frontend/out && rm -rf /opt/northstar/frontend/out/*"
+scp -r out/* <user>@<server>:/opt/northstar/frontend/out/
+```
+
+## 5. Nginx 反向代理部署
 
 ```bash
 sudo cp deploy/nginx-northstar.conf /etc/nginx/sites-available/northstar.conf
@@ -61,7 +89,20 @@ sudo ln -sf /etc/nginx/sites-available/northstar.conf /etc/nginx/sites-enabled/n
 sudo nginx -t && sudo systemctl reload nginx
 ```
 
-## 5. QQ Bot 快捷录入集成
+## 6. 部署后一键连通性核验
+
+在云机项目根目录执行 `deploy/smoke_check.sh`，依次检查 `127.0.0.1:8792/health`、`GET /api/items` 以及带 Bearer Token 的 `POST /api/items`：
+
+```bash
+cd /opt/northstar
+# 开启写鉴权时（推荐，读取 .env 中的 NORTHSTAR_API_TOKEN 或显式传入）
+NORTHSTAR_API_TOKEN="your_token" bash deploy/smoke_check.sh
+
+# 如需通过公网域名/Nginx 核验，可覆盖 BASE_URL
+NORTHSTAR_SMOKE_BASE_URL="https://northstar.example.com" NORTHSTAR_API_TOKEN="your_token" bash deploy/smoke_check.sh
+```
+
+## 7. QQ Bot 快捷录入集成
 
 同机 QQ Bot 可直接导入 Python 函数或调用 CLI（仅依赖 Python 标准库）：
 

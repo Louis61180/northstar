@@ -12,7 +12,6 @@ import {
   createItem,
   fetchHealth,
   fetchItems,
-  getApiBaseUrl,
   type HealthResponse,
   type Item,
 } from "@/lib/api";
@@ -54,7 +53,9 @@ function formatItemTime(iso: string): string {
 }
 
 export default function HomePage() {
-  const apiBaseUrl = getApiBaseUrl();
+  const configuredApiBaseUrl =
+    process.env.NEXT_PUBLIC_API_BASE_URL?.trim().replace(/\/+$/, "") ?? "";
+  const apiBaseUrl = configuredApiBaseUrl;
 
   const [health, setHealth] = useState<HealthState>({ kind: "loading" });
   const [items, setItems] = useState<Item[]>([]);
@@ -403,7 +404,7 @@ export default function HomePage() {
 
         {itemsError && (
           <div className="notice-box error" role="alert">
-            {itemsError}（请确认 {apiBaseUrl} 已启动）
+            {itemsError}（请确认 {apiBaseUrl || "同源后端服务"} 已启动）
           </div>
         )}
 
