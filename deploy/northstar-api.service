@@ -1,0 +1,25 @@
+[Unit]
+Description=Northstar FastAPI Backend Service (port 8792)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+# 按实际服务器用户与部署目录修改（示例路径：/opt/northstar）
+User=root
+Group=root
+WorkingDirectory=/opt/northstar
+EnvironmentFile=-/opt/northstar/.env
+# 绑定 127.0.0.1:8792，避免与同机 8791 服务冲突，仅经由 Nginx 反向代理对外暴露
+ExecStart=/opt/northstar/.venv/bin/uvicorn backend.app.main:app --host 127.0.0.1 --port 8792 --workers 1
+Restart=always
+RestartSec=3
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=northstar-api
+
+# 轻量安全加固（按需保留）
+NoNewPrivileges=true
+
+[Install]
+WantedBy=multi-user.target
