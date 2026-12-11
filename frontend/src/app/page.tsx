@@ -4,6 +4,7 @@ import {
   type FormEvent,
   useCallback,
   useEffect,
+  useMemo,
   useRef,
   useState,
 } from "react";
@@ -22,6 +23,21 @@ type HealthState =
   | { kind: "offline"; message: string };
 
 const PRESET_TAGS = ["金融科技", "AI", "灵感", "英语"];
+
+function parseTagInput(raw: string): string[] {
+  return raw
+    .split(/[,，、]+/)
+    .map((part) => part.trim().replace(/^#+/, "").trim())
+    .filter((part, index, list) => part.length > 0 && list.indexOf(part) === index)
+    .slice(0, 4);
+}
+
+function getItemTags(item: Item): string[] {
+  if (item.tags.length > 0) {
+    return item.tags;
+  }
+  return item.tag ? [item.tag] : [];
+}
 
 function formatItemTime(iso: string): string {
   const date = new Date(iso);
@@ -50,8 +66,74 @@ export default function HomePage() {
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
 
+  const [searchQuery, setSearchQuery] = useState("");
+  const [selectedTag, setSelectedTag] = useState<string | null>(null);
+
   const healthAbortRef = useRef<AbortController | null>(null);
   const itemsAbortRef = useRef<AbortController | null>(null);
+
+  const availableTags = useMemo(() => {
+    const counts = new Map<string, { label: string; count: number; order: number }>();
+    let order = 0;
+    for (const item of items) {
+      for (const rawTag of getItemTags(item)) {
+        const cleaned = rawTag.trim();
+        if (!cleaned) continue;
+        const key = cleaned.toLowerCase();
+        const existing = counts.get(key);
+        if (existing) {
+          existing.count += 1;
+        } else {
+          counts.set(key, { label: cleaned, count: 1, order: order++ });
+        }
+      }
+    }
+    return Array.from(counts.values())
+      .sort((a, b) => b.count - a.count || a.order - b.order)
+      .map((entry) => entry.label);
+  }, [items]);
+
+  const normalizedSearchQuery = searchQuery.trim().toLowerCase();
+  const hasActiveFilter = Boolean(normalizedSearchQuery || selectedTag);
+
+  const filteredItems = useMemo(() => {
+    if (!normalizedSearchQuery && !selectedTag) {
+      return items;
+    }
+    const targetTag = selectedTag?.toLowerCase() ?? null;
+    return items.filter((item) => {
+      if (targetTag) {
+        const itemTags = getItemTags(item).map((t) => t.toLowerCase());
+        if (!itemTags.includes(targetTag)) {
+          return false;
+        }
+      }
+      if (normalizedSearchQuery) {
+        const title = (item.title ?? "").toLowerCase();
+        const body = item.content.toLowerCase();
+        const summary = (item.summary ?? "").toLowerCase();
+        if (
+          !title.includes(normalizedSearchQuery) &&
+          !body.includes(normalizedSearchQuery) &&
+          !summary.includes(normalizedSearchQuery)
+        ) {
+          return false;
+        }
+      }
+      return true;
+    });
+  }, [items, normalizedSearchQuery, selectedTag]);
+
+  const handleToggleFilterTag = useCallback((target: string) => {
+    setSelectedTag((current) =>
+      current && current.toLowerCase() === target.toLowerCase() ? null : target,
+    );
+  }, []);
+
+  const handleResetFilters = useCallback(() => {
+    setSearchQuery("");
+    setSelectedTag(null);
+  }, []);
 
   const checkHealth = useCallback(async () => {
     healthAbortRef.current?.abort();
@@ -120,7 +202,12 @@ export default function HomePage() {
     setSubmitError(null);
 
     try {
-      await createItem({ content, tag });
+      const parsedTags = parseTagInput(tag);
+      await createItem({
+        content,
+        tag: parsedTags[0],
+        tags: parsedTags.length > 0 ? parsedTags : undefined,
+      });
       setContent("");
       setTag("");
       await loadItems();
@@ -171,7 +258,7 @@ export default function HomePage() {
       <section className="card" aria-label="快速录入">
         <div className="card-header">
           <h2 className="card-title">快速录入</h2>
-          <span className="card-subtle">SQLite 本地持久化</span>
+          <span className="card-subtle">AI 自动摘要与标签</span>
         </div>
 
         <form className="capture-form" onSubmit={(e) => void handleSubmit(e)}>
@@ -197,7 +284,7 @@ export default function HomePage() {
             id="item-tag"
             type="text"
             className="field-input"
-            placeholder="标签（可选，如 金融科技 / 灵感）"
+            placeholder="标签（可选，逗号分隔；留空由 AI 提炼）"
             value={tag}
             onChange={(e) => setTag(e.target.value)}
             disabled={submitting}
@@ -205,13 +292,19 @@ export default function HomePage() {
 
           <div className="preset-tags" aria-label="常用标签快捷选择">
             {PRESET_TAGS.map((preset) => {
-              const active = tag.trim() === preset;
+              const currentTags = parseTagInput(tag);
+              const active = currentTags.includes(preset);
               return (
                 <button
                   key={preset}
                   type="button"
                   className={`preset-tag-btn${active ? " active" : ""}`}
-                  onClick={() => setTag(active ? "" : preset)}
+                  onClick={() => {
+                    const next = active
+                      ? currentTags.filter((itemTag) => itemTag !== preset)
+                      : [...currentTags, preset].slice(0, 4);
+                    setTag(next.join("，"));
+                  }}
                   disabled={submitting}
                 >
                   #{preset}
@@ -231,7 +324,7 @@ export default function HomePage() {
             className="primary-btn"
             disabled={submitting || !content.trim()}
           >
-            {submitting ? "保存中..." : "存入知识流"}
+            {submitting ? "保存并提炼中..." : "存入知识流"}
           </button>
         </form>
       </section>
@@ -240,7 +333,11 @@ export default function HomePage() {
         <div className="feed-header">
           <div className="feed-header-left">
             <h2 className="card-title">最近记录</h2>
-            <span className="card-subtle">{items.length} 条</span>
+            <span className="card-subtle">
+              {hasActiveFilter
+                ? `${filteredItems.length} / ${items.length} 条`
+                : `${items.length} 条`}
+            </span>
           </div>
           <button
             type="button"
@@ -250,6 +347,58 @@ export default function HomePage() {
           >
             {itemsLoading ? "刷新中..." : "刷新"}
           </button>
+        </div>
+
+        <div className="filter-panel" aria-label="检索与标签筛选">
+          <div className="search-field">
+            <label className="sr-only" htmlFor="feed-search">
+              检索标题、正文或摘要
+            </label>
+            <input
+              id="feed-search"
+              type="text"
+              enterKeyHint="search"
+              className="search-input"
+              placeholder="搜索标题、正文或摘要..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+            />
+            {searchQuery.length > 0 && (
+              <button
+                type="button"
+                className="search-clear-btn"
+                onClick={() => setSearchQuery("")}
+                aria-label="清空搜索关键词"
+              >
+                清空
+              </button>
+            )}
+          </div>
+
+          {availableTags.length > 0 && (
+            <div
+              className="tag-filter-scroll"
+              role="group"
+              aria-label="按标签筛选"
+            >
+              {availableTags.map((filterTag) => {
+                const active =
+                  selectedTag !== null &&
+                  selectedTag.toLowerCase() === filterTag.toLowerCase();
+                return (
+                  <button
+                    key={filterTag}
+                    type="button"
+                    className={`tag-filter-pill${active ? " active" : ""}`}
+                    aria-pressed={active}
+                    onClick={() => handleToggleFilterTag(filterTag)}
+                  >
+                    #{filterTag}
+                  </button>
+                );
+              })}
+            </div>
+          )}
         </div>
 
         {itemsError && (
@@ -268,20 +417,66 @@ export default function HomePage() {
           </div>
         )}
 
-        {items.length > 0 && (
+        {!itemsError &&
+          !itemsLoading &&
+          items.length > 0 &&
+          filteredItems.length === 0 && (
+            <div className="empty-card filter-empty">
+              <p className="empty-card-text">
+                没有找到符合当前筛选条件的记录
+              </p>
+              <button
+                type="button"
+                className="reset-filter-btn"
+                onClick={handleResetFilters}
+              >
+                重置筛选
+              </button>
+            </div>
+          )}
+
+        {filteredItems.length > 0 && (
           <ul className="item-list">
-            {items.map((item) => (
-              <li key={item.id} className="item-card">
-                {item.title && <h3 className="item-title">{item.title}</h3>}
-                <p className="item-content">{item.content}</p>
-                <div className="item-footer">
-                  {item.tag && <span className="item-tag">#{item.tag}</span>}
-                  <time className="item-time" dateTime={item.created_at}>
-                    {formatItemTime(item.created_at)}
-                  </time>
-                </div>
-              </li>
-            ))}
+            {filteredItems.map((item) => {
+              const displayTags = getItemTags(item);
+              return (
+                <li key={item.id} className="item-card">
+                  {item.title && <h3 className="item-title">{item.title}</h3>}
+                  {item.summary && (
+                    <p className="item-summary">
+                      <span className="item-summary-label">摘要</span>
+                      {item.summary}
+                    </p>
+                  )}
+                  <p className="item-content">{item.content}</p>
+                  <div className="item-footer">
+                    {displayTags.length > 0 && (
+                      <div className="item-tags">
+                        {displayTags.map((t) => {
+                          const isSelected =
+                            selectedTag !== null &&
+                            selectedTag.toLowerCase() === t.toLowerCase();
+                          return (
+                            <button
+                              key={t}
+                              type="button"
+                              className={`item-tag${isSelected ? " active" : ""}`}
+                              aria-pressed={isSelected}
+                              onClick={() => handleToggleFilterTag(t)}
+                            >
+                              #{t}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    )}
+                    <time className="item-time" dateTime={item.created_at}>
+                      {formatItemTime(item.created_at)}
+                    </time>
+                  </div>
+                </li>
+              );
+            })}
           </ul>
         )}
       </section>

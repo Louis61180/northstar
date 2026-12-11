@@ -9,6 +9,8 @@ export interface Item {
   title: string | null;
   content: string;
   tag: string | null;
+  summary: string | null;
+  tags: string[];
   created_at: string;
 }
 
@@ -16,6 +18,8 @@ export interface CreateItemInput {
   title?: string;
   content: string;
   tag?: string;
+  summary?: string;
+  tags?: string[];
 }
 
 const DEFAULT_API_BASE_URL = "http://127.0.0.1:8000";
@@ -59,11 +63,40 @@ export async function fetchHealth(
   };
 }
 
+function normalizeItem(raw: Item): Item {
+  const tags = Array.isArray(raw.tags)
+    ? raw.tags.filter((t): t is string => typeof t === "string" && t.trim().length > 0)
+    : raw.tag
+      ? [raw.tag]
+      : [];
+  return {
+    ...raw,
+    summary: typeof raw.summary === "string" && raw.summary.trim() ? raw.summary : null,
+    tags,
+  };
+}
+
+export interface FetchItemsFilters {
+  q?: string;
+  tag?: string;
+}
+
 export async function fetchItems(
   limit = 20,
   signal?: AbortSignal,
+  filters?: FetchItemsFilters,
 ): Promise<Item[]> {
-  const url = `${getApiBaseUrl()}/api/items?limit=${encodeURIComponent(String(limit))}`;
+  const params = new URLSearchParams({ limit: String(limit) });
+  const q = filters?.q?.trim();
+  const tag = filters?.tag?.trim();
+  if (q) {
+    params.set("q", q);
+  }
+  if (tag) {
+    params.set("tag", tag);
+  }
+
+  const url = `${getApiBaseUrl()}/api/items?${params.toString()}`;
   const response = await fetch(url, {
     method: "GET",
     headers: {
@@ -82,11 +115,14 @@ export async function fetchItems(
     throw new Error("后端 /api/items 返回格式不符合预期");
   }
 
-  return data as Item[];
+  return (data as Item[]).map(normalizeItem);
 }
 
 export async function createItem(input: CreateItemInput): Promise<Item> {
   const url = `${getApiBaseUrl()}/api/items`;
+  const normalizedTags = input.tags
+    ?.map((t) => t.trim())
+    .filter((t) => t.length > 0);
   const response = await fetch(url, {
     method: "POST",
     headers: {
@@ -97,6 +133,8 @@ export async function createItem(input: CreateItemInput): Promise<Item> {
       title: input.title?.trim() || undefined,
       content: input.content,
       tag: input.tag?.trim() || undefined,
+      summary: input.summary?.trim() || undefined,
+      tags: normalizedTags && normalizedTags.length > 0 ? normalizedTags : undefined,
     }),
   });
 
@@ -107,5 +145,5 @@ export async function createItem(input: CreateItemInput): Promise<Item> {
     throw new Error(`提交失败（HTTP ${response.status}）`);
   }
 
-  return (await response.json()) as Item;
+  return normalizeItem((await response.json()) as Item);
 }
